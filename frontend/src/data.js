@@ -29,8 +29,16 @@ export const MONTHS = MONTH_DEFS.map((m, i) => ({ ...m, index: i }));
 
 export const monthName = (m, lang) => (lang === "en" ? m.en : m.fr);
 
-// Pages dans l'ordre du PDF. Numéro de page = position + 1.
-export const PAGES = [
+// Les 2 pages « conseils » et « guide » sont placées comme dans le PDF (pages 14 et 15 : entre les deux pages de juin).
+// Pour les déplacer, changer PROMO_AFTER : mettre la clé de la page qui doit les PRÉCÉDER
+// (ex. "notes" pour les mettre tout à la fin, ou "juin_budget" pour les mettre après juin).
+const PROMO_AFTER = "juin_mois";
+const PROMO_PAGES = [
+  { key: "conseils", type: "conseils", label: ["Conseils pour mieux vendre", "Tips to sell better"] },
+  { key: "guide", type: "opportunite", label: ["Une opportunité pour aller plus loin", "A chance to go further"] },
+];
+
+const BASE_PAGES = [
   { key: "couverture", type: "cover", label: ["Couverture", "Cover"] },
   { key: "objectifs", type: "objectifs", label: ["Mes objectifs 2027", "My 2027 goals"], fillable: true },
   ...MONTHS.flatMap((m) => [
@@ -39,9 +47,15 @@ export const PAGES = [
   ]),
   { key: "bilan_annee", type: "bilan", label: ["Bilan de l’année 2027", "2027 year review"], fillable: true },
   { key: "notes", type: "notes", label: ["Notes", "Notes"], fillable: true },
-  { key: "bonus", type: "bonus", label: ["Bonus gratuit", "Free bonus"] },
-  { key: "guide", type: "guide", label: ["Et maintenant ?", "What now?"] },
 ];
+
+// Pages dans l'ordre du PDF. Numéro de page = position + 1.
+export const PAGES = (() => {
+  const pages = [...BASE_PAGES];
+  const i = pages.findIndex((p) => p.key === PROMO_AFTER);
+  pages.splice(i + 1, 0, ...PROMO_PAGES);
+  return pages;
+})();
 
 export const pageLabel = (p, lang) => p.label[lang === "en" ? 1 : 0];
 

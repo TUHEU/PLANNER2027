@@ -12,7 +12,7 @@ export const PASSWORD_PATTERN = "(?=.*[A-Za-z])(?=.*[0-9]).{8,128}";
 
 /* ---------- Pop-up WhatsApp ---------- */
 
-export function WhatsAppModal({ open, onClose }) {
+export function WhatsAppModal({ open, topic = "help", onClose }) {
   const { t } = useLang();
   const [copied, setCopied] = useState(false);
   const closeRef = useRef(null);
@@ -27,7 +27,11 @@ export function WhatsAppModal({ open, onClose }) {
   }, [open, onClose]);
 
   if (!open) return null;
-  const link = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(t("Bonjour, j’ai besoin d’aide pour mon Planner 2027."))}`;
+  const guide = topic === "guide";
+  const msg = guide
+    ? t("Bonjour, je veux découvrir le Guide du Vendeur Digital à 5 900 FCFA (tarif Planner 2027).")
+    : t("Bonjour, j’ai besoin d’aide pour mon Planner 2027.");
+  const link = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(msg)}`;
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(WA_DISPLAY);
@@ -44,9 +48,13 @@ export function WhatsAppModal({ open, onClose }) {
           ×
         </button>
         <div className="brand">{t("MON PLANNER")} {YEAR}</div>
-        <h2 id="wa-title" className="modal-title">{t("Contactez-nous sur WhatsApp")}</h2>
+        <h2 id="wa-title" className="modal-title">
+          {guide ? t("Obtenir le guide sur WhatsApp") : t("Contactez-nous sur WhatsApp")}
+        </h2>
         <p className="modal-text">
-          {t("Une question, un mot de passe oublié ou un souci avec ton compte ? Écris-nous sur ce numéro :")}
+          {guide
+            ? t("Écris-nous sur ce numéro pour recevoir le Guide du Vendeur Digital au tarif Planner 2027 (5 900 FCFA) :")
+            : t("Une question, un mot de passe oublié ou un souci avec ton compte ? Écris-nous sur ce numéro :")}
         </p>
         <div className="wa-number" data-testid="wa-number">{WA_DISPLAY}</div>
         <div className="modal-actions">

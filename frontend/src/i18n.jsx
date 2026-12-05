@@ -102,50 +102,78 @@ const EN = {
   "Mon mot pour 2028": "My word for 2028",
   "Notes": "Notes",
 
-  // Bonus et guide
-  "Bonjour ! Merci pour ton message. Voici [produit] : [prix] FCFA, livraison à [ville] en [délai], paiement : [mode de paiement]. Je te le réserve ?":
-    "Hello! Thank you for your message. Here is [product]: [price] FCFA, delivery to [city] in [time], payment: [payment method]. Shall I reserve it for you?",
-  "Tu réponds trop tard": "You reply too late",
-  "Un client qui écrit veut souvent acheter tout de suite. Si tu réponds après plusieurs heures, il est déjà chez un autre vendeur.":
-    "A customer who writes often wants to buy right away. If you reply after several hours, they are already with another seller.",
-  "réponds dans les 15 minutes, ou mets un message d’accueil automatique.": "reply within 15 minutes, or set up an automatic welcome message.",
-  "Tes informations sont floues": "Your information is unclear",
-  "Quand le prix, la livraison ou le paiement ne sont pas clairs, le client pose trop de questions et finit par abandonner.":
-    "When the price, delivery or payment are unclear, the customer asks too many questions and gives up.",
-  "donne dès le premier message le prix, la livraison et le mode de paiement.": "give the price, delivery and payment method in your first message.",
-  "Tu ne relances jamais": "You never follow up",
-  "Beaucoup de clients disent « je vais réfléchir » puis oublient. Sans relance, ces ventes sont perdues.":
-    "Many customers say “I’ll think about it” and then forget. Without a follow-up, those sales are lost.",
-  "écris-leur un petit message poli le lendemain.": "send them a short, polite message the next day.",
-  "BONUS GRATUIT": "FREE BONUS",
-  "Tu vends en ligne, mais les clients n’achètent pas ?": "You sell online, but customers don’t buy?",
-  "3 raisons fréquentes": "3 common reasons",
-  "À faire :": "To do:",
-  "Message prêt à copier": "Ready-to-copy message",
-  "Copié ✓": "Copied ✓",
-  "Copier le message": "Copy the message",
-  "ET MAINTENANT ?": "WHAT NOW?",
-  "Lance ton premier business en ligne": "Launch your first online business",
-  "Tu as ton planner pour organiser ton année. Si tu veux lancer ton premier business en ligne, je te montre comment, étape par étape, dans mon guide.":
-    "You have your planner to organise your year. If you want to launch your first online business, I’ll show you how, step by step, in my guide.",
-  "Si les clients t’écrivent mais ne passent pas l’achat, je te montre aussi quoi faire, dans ce guide.":
-    "If customers write to you but don’t go through with the purchase, I also show you what to do in this guide.",
-  "LE GUIDE": "THE GUIDE",
-  "Vendre en ligne au Cameroun": "Selling online in Cameroon",
-  "Guide PDF envoyé après paiement": "PDF guide sent after payment",
-  "Pour l’obtenir": "How to get it",
-  "Écris-moi sur WhatsApp là où tu as commandé ce planner.": "Write to me on WhatsApp where you ordered this planner.",
-  "Je te montre toutes les étapes dans ce guide.": "I show you every step in this guide.",
-  "Contacter sur WhatsApp": "Contact on WhatsApp",
+  // Pages conseils et guide
+  "CONSEILS POUR MIEUX VENDRE": "TIPS TO SELL BETTER",
+  "Comment mieux convertir tes clients ?": "How to better convert your customers?",
+  "Recevoir des messages de clients intéressés, c’est une bonne chose. Mais savoir les accompagner jusqu’à la commande, c’est encore plus important.":
+    "Receiving messages from interested customers is a good thing. But knowing how to guide them all the way to the order is even more important.",
+  "Répondre trop tard": "Replying too late",
+  "Un client intéressé peut rapidement se tourner vers un autre vendeur s’il n’obtient pas de réponse.":
+    "An interested customer can quickly turn to another seller if they get no reply.",
+  "Répondre rapidement.": "Reply quickly.",
+  "Accueillir chaque client poliment.": "Welcome every customer politely.",
+  "Préparer des réponses aux questions fréquentes.": "Prepare answers to frequently asked questions.",
+  "Donner des informations incomplètes": "Giving incomplete information",
+  "Un client hésite lorsqu’il ne comprend pas exactement ce que tu proposes.":
+    "A customer hesitates when they don’t understand exactly what you offer.",
+  "Présenter clairement le produit et son prix.": "Present the product and its price clearly.",
+  "Expliquer la livraison et le paiement.": "Explain the delivery and the payment.",
+  "Répondre simplement aux questions.": "Answer questions simply.",
+  "Ne pas faire de suivi": "Not following up",
+  "Certains clients sont intéressés, mais ne passent pas immédiatement commande.":
+    "Some customers are interested but don’t order right away.",
+  "Recontacter poliment les clients intéressés.": "Politely contact interested customers again.",
+  "Éviter d’envoyer trop de messages.": "Avoid sending too many messages.",
+  "Respecter leur décision.": "Respect their decision.",
+  "CONSEILS :": "TIPS:",
+  "À RETENIR": "TO REMEMBER",
+  "Une bonne vente ne dépend pas uniquement du produit. La manière dont tu communiques avec tes clients peut aussi faire la différence.":
+    "A good sale doesn’t depend only on the product. The way you communicate with your customers can also make the difference.",
+  "Tu peux aller encore plus loin. Pour développer ton activité, tu as besoin des bonnes méthodes, des bons outils et d’une stratégie claire.":
+    "You can go even further. To grow your business, you need the right methods, the right tools and a clear strategy.",
+  "UNE OPPORTUNITÉ POUR ALLER PLUS LOIN": "A CHANCE TO GO FURTHER",
+  "Et si tu développais aussi ton activité en ligne ?": "What if you also grew your business online?",
+  "Que tu commences à vendre sur Internet ou que tu aies déjà une activité, ce guide t’aide à trouver des clients et à mieux les accompagner jusqu’à la commande.":
+    "Whether you are starting to sell on the Internet or already have a business, this guide helps you find customers and guide them better all the way to the order.",
+  "Que tu vendes avec ton propre stock ou sans stock, découvre des méthodes simples et pratiques pour avancer.":
+    "Whether you sell with your own stock or without stock, discover simple and practical methods to move forward.",
+  "LE GUIDE DU VENDEUR DIGITAL": "THE DIGITAL SELLER’S GUIDE",
+  "Des méthodes simples pour trouver des clients et les transformer en commandes.":
+    "Simple methods to find customers and turn them into orders.",
+  "CONTENU DU GUIDE": "WHAT’S IN THE GUIDE",
+  "Trouver tes premiers clients sur Facebook, TikTok et WhatsApp.": "Find your first customers on Facebook, TikTok and WhatsApp.",
+  "Présenter ton produit et ton offre de façon claire et rassurante.": "Present your product and your offer clearly and reassuringly.",
+  "Répondre aux clients avec confiance, grâce à 20 scripts WhatsApp prêts à copier.":
+    "Reply to customers with confidence, thanks to 20 ready-to-copy WhatsApp scripts.",
+  "Gérer les hésitations (« c’est cher », « je vais réfléchir ») et relancer poliment.":
+    "Handle hesitations (“it’s expensive”, “I’ll think about it”) and follow up politely.",
+  "Transformer une demande en commande, étape par étape.": "Turn an enquiry into an order, step by step.",
+  "Calculer ton prix et ta marge avant de dépenser en publicité.": "Work out your price and your margin before spending on advertising.",
+  "Te faire payer par Mobile Money en sécurité et éviter les pièges courants.":
+    "Get paid safely by Mobile Money and avoid common traps.",
+  "Suivre tes ventes avec un plan d’action de 30 jours.": "Track your sales with a 30-day action plan.",
+  "BONUS OFFERT": "FREE BONUS",
+  "20 IDÉES DE BUSINESS À LANCER AU CAMEROUN": "20 BUSINESS IDEAS TO START IN CAMEROON",
+  "Un bonus pour découvrir différentes possibilités d’activités et trouver des idées adaptées à ses moyens et à ses objectifs.":
+    "A bonus to discover different business possibilities and find ideas that fit your means and your goals.",
+  "TARIF EXCEPTIONNEL RÉSERVÉ AUX ACHETEURS DU PLANNER 2027": "SPECIAL PRICE RESERVED FOR 2027 PLANNER BUYERS",
+  "DÉCOUVRIR LE GUIDE": "DISCOVER THE GUIDE",
+  "Un guide numérique complémentaire à ton Planner 2027.": "A digital guide that complements your 2027 Planner.",
 
   // WhatsApp
   "Bonjour, j’ai besoin d’aide pour mon Planner 2027.": "Hello, I need help with my 2027 Planner.",
+  "Bonjour, je veux découvrir le Guide du Vendeur Digital à 5 900 FCFA (tarif Planner 2027).":
+    "Hello, I’d like to discover the Digital Seller’s Guide at 5,900 FCFA (Planner 2027 price).",
+  "Obtenir le guide sur WhatsApp": "Get the guide on WhatsApp",
+  "Écris-nous sur ce numéro pour recevoir le Guide du Vendeur Digital au tarif Planner 2027 (5 900 FCFA) :":
+    "Write to us on this number to get the Digital Seller’s Guide at the Planner 2027 price (5,900 FCFA):",
   "Fermer": "Close",
   "Contactez-nous sur WhatsApp": "Contact us on WhatsApp",
   "Une question, un mot de passe oublié ou un souci avec ton compte ? Écris-nous sur ce numéro :":
     "A question, a forgotten password or a problem with your account? Write to us on this number:",
   "Ouvrir WhatsApp": "Open WhatsApp",
   "Copier le numéro": "Copy the number",
+  "Copié ✓": "Copied ✓",
   "Contact WhatsApp": "WhatsApp contact",
 
   // Connexion / inscription
@@ -194,8 +222,8 @@ const EN = {
   "Nouveau mot de passe": "New password",
   "Thème": "Theme",
   "Les pages": "The pages",
-  "Le planner reprend les 30 pages du PDF : objectifs, 12 mois (objectif du mois + budget et bilan), bilan de l’année et notes. Utilise le menu à gauche (bouton « Pages » sur téléphone) ou les boutons Précédent / Suivant.":
-    "The planner has the 30 pages of the PDF: goals, 12 months (goal of the month + budget and review), year review and notes. Use the menu on the left (the “Pages” button on a phone) or the Previous / Next buttons.",
+  "Le planner reprend les 30 pages du PDF : objectifs, 12 mois (objectif du mois + budget et bilan), bilan de l’année, notes et deux pages de conseils. Utilise le menu à gauche (bouton « Pages » sur téléphone) ou les boutons Précédent / Suivant.":
+    "The planner has the 30 pages of the PDF: goals, 12 months (goal of the month + budget and review), year review, notes and two tips pages. Use the menu on the left (the “Pages” button on a phone) or the Previous / Next buttons.",
   "Rien n’est sauvegardé tant que tu n’as pas cliqué sur « Enregistrer » en bas de la page. Un point orange dans le menu signale une page modifiée. Ton travail est rangé dans ton compte : tu le retrouves sur tous tes appareils.":
     "Nothing is saved until you click “Save” at the bottom of the page. An orange dot in the menu shows a page with changes. Your work is stored in your account, so you find it on all your devices.",
   "Le calendrier": "The calendar",

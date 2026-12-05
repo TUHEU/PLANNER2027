@@ -11,8 +11,8 @@ import {
   BudgetPage,
   BilanAnnee,
   Notes,
-  Bonus,
-  Guide,
+  ConseilsPage,
+  OpportunitePage,
   SaveBar,
 } from "./pages.jsx";
 
@@ -157,10 +157,10 @@ function Planner({ user, setUser, applyPrefs, onLogout, onExpired, openWA }) {
         return <BilanAnnee data={data} set={set} />;
       case "notes":
         return <Notes data={data} set={set} />;
-      case "bonus":
-        return <Bonus />;
-      case "guide":
-        return <Guide onWhatsApp={openWA} />;
+      case "conseils":
+        return <ConseilsPage />;
+      case "opportunite":
+        return <OpportunitePage onGuide={() => openWA("guide")} />;
       default:
         return null;
     }
@@ -250,7 +250,7 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [lang, setLang] = useState(() => store.get("planner_lang", "fr"));
   const [theme, setTheme] = useState(() => store.get("planner_theme", "or"));
-  const [wa, setWa] = useState(false);
+  const [wa, setWa] = useState({ open: false, topic: "help" });
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -298,8 +298,9 @@ export default function App() {
   }, []);
 
   const expired = useCallback(() => setUser(null), []);
-  const openWA = useCallback(() => setWa(true), []);
-  const closeWA = useCallback(() => setWa(false), []);
+  // openWA("guide") ouvre le pop-up avec le message du guide ; sans argument : message d'aide
+  const openWA = useCallback((topic) => setWa({ open: true, topic: topic === "guide" ? "guide" : "help" }), []);
+  const closeWA = useCallback(() => setWa((w) => ({ ...w, open: false })), []);
 
   return (
     <LangProvider lang={lang} setLang={(l) => applyPrefs({ lang: l })}>
@@ -320,7 +321,7 @@ export default function App() {
       ) : (
         <AuthScreen onAuth={adopt} onWhatsApp={openWA} />
       )}
-      <WhatsAppModal open={wa} onClose={closeWA} />
+      <WhatsAppModal open={wa.open} topic={wa.topic} onClose={closeWA} />
     </LangProvider>
   );
 }

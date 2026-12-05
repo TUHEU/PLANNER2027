@@ -8,7 +8,7 @@ import { EMAIL_PATTERN, NAME_PATTERN, PHONE_PATTERN, PASSWORD_PATTERN } from "./
 const HELP = [
   [
     "Les pages",
-    "Le planner reprend les 30 pages du PDF : objectifs, 12 mois (objectif du mois + budget et bilan), bilan de l’année et notes. Utilise le menu à gauche (bouton « Pages » sur téléphone) ou les boutons Précédent / Suivant.",
+    "Le planner reprend les 30 pages du PDF : objectifs, 12 mois (objectif du mois + budget et bilan), bilan de l’année, notes et deux pages de conseils. Utilise le menu à gauche (bouton « Pages » sur téléphone) ou les boutons Précédent / Suivant.",
   ],
   [
     "Enregistrer",

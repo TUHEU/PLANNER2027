@@ -43,3 +43,19 @@ La clé de session est créée dans `backend/.secret_key` (ne pas la publier) ou
 
 Reste à vivre = revenus − charges fixes − charges variables − loisirs − épargne « mis de côté ».
 Dans le calendrier, un clic sur un jour le marque comme date importante.
+
+
+## Mise à jour (update.sh) — sans toucher à la base
+
+```bash
+git add -A && git commit -m "Planner 2027 : nouvelles pages" && git push   # sur ton PC
+cd ~/PLANNER2027 && COOKIE_SECURE=1 PORT=5050 ./update.sh                    # sur le VPS
+```
+
+`update.sh` ne supprime ni ne modifie `backend/planner.db` : sauvegarde cohérente dans `backups/` avant tout,
+refus de continuer si la base est suivie par git, comptes/pages comptés avant et après (alerte + commande de
+restauration si les chiffres changent). Cette version n'ajoute que deux pages d'information (conseils et guide,
+entre les deux pages de juin) : aucun changement de schéma. Pour les déplacer : `PROMO_AFTER` dans `frontend/src/data.js`.
+
+Champs d'argent (montants, « Prévu », « Mis de côté ») : seuls les chiffres et un séparateur décimal sont acceptés,
+sur le site comme côté serveur.

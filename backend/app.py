@@ -20,6 +20,7 @@ API (toutes en JSON) :
     GET  /api/health
 """
 import json
+import re
 import logging
 import os
 import secrets
@@ -307,6 +308,33 @@ def key_ok(cle):
     return cle in PAGE_KEYS
 
 
+_AMOUNT = re.compile(r"[^0-9.,]")
+
+
+def clean_amount(v):
+    """Un montant ne contient que des chiffres et au plus un séparateur décimal."""
+    v = _AMOUNT.sub("", str(v if v is not None else ""))[:15]
+    sep = next((i for i, c in enumerate(v) if c in ".,"), None)
+    if sep is None:
+        return v
+    return v[: sep + 1] + v[sep + 1:].replace(".", "").replace(",", "")
+
+
+def clean_page(cle, d):
+    """Les champs d'argent des pages budget n'acceptent que des nombres (même si on contourne le site)."""
+    if not cle.endswith("_budget"):
+        return d
+    for k in ("prevu", "mis_de_cote"):
+        if k in d:
+            d[k] = clean_amount(d[k])
+    for sec in ("revenus", "fixes", "variables", "loisirs", "epargne"):
+        if isinstance(d.get(sec), list):
+            for r in d[sec]:
+                if isinstance(r, dict) and "montant" in r:
+                    r["montant"] = clean_amount(r["montant"])
+    return d
+
+
 @app.get("/api/health")
 def health():
     return jsonify(ok=True)
@@ -341,7 +369,7 @@ def put_page(u, cle):
     now = now_iso()
     q("""INSERT INTO pages (user_id, cle, data, updated_at) VALUES (?, ?, ?, ?)
          ON CONFLICT(user_id, cle) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at""",
-      (u["id"], cle, json.dumps(b["data"], ensure_ascii=False), now), commit=True)
+      (u["id"], cle, json.dumps(clean_page(cle, b["data"]), ensure_ascii=False), now), commit=True)
     return jsonify(ok=True, updated_at=now)
 
 

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import {
   YEAR,
   BUDGET_SECTIONS,
@@ -238,6 +238,32 @@ export function MoisPage({ month, data, set }) {
 
 /* ---------- Page mois : budget et bilan ---------- */
 
+/* Champ « montant » : n’accepte que des chiffres et un seul séparateur décimal */
+export const cleanNum = (v) => {
+  const x = String(v ?? "").replace(/[^0-9.,]/g, "").slice(0, 15);
+  const i = x.search(/[.,]/);
+  return i < 0 ? x : x.slice(0, i + 1) + x.slice(i + 1).replace(/[.,]/g, "");
+};
+
+function NumInput({ value, onChange, ...rest }) {
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      autoComplete="off"
+      pattern="[0-9]*[.,]?[0-9]*"
+      placeholder="0"
+      className="r"
+      value={value ?? ""}
+      onChange={(e) => onChange(cleanNum(e.target.value))}
+      onKeyDown={(e) => {
+        if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !/[0-9.,]/.test(e.key)) e.preventDefault();
+      }}
+      {...rest}
+    />
+  );
+}
+
 function MoneyTable({ section, rows, setRows, total }) {
   const { t } = useLang();
   const list = Array.from({ length: Math.max(section.rows, rows?.length || 0) }, (_, i) => rows?.[i] || {});
@@ -267,12 +293,9 @@ function MoneyTable({ section, rows, setRows, total }) {
                 />
               </td>
               <td>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  className="r"
-                  value={r.montant ?? ""}
-                  onChange={(e) => setCell(i, "montant", e.target.value)}
+                <NumInput
+                  value={r.montant}
+                  onChange={(v) => setCell(i, "montant", v)}
                   aria-label={`${t(section.title)} ${t("montant")} ${i + 1}`}
                 />
               </td>
@@ -327,23 +350,11 @@ export function BudgetPage({ month, data, set }) {
         <Box title={t("Épargne du mois")}>
           <label className="row-field">
             <span>{t("Prévu ce mois")}</span>
-            <input
-              type="text"
-              inputMode="decimal"
-              className="r"
-              value={data.prevu ?? ""}
-              onChange={(e) => set("prevu", e.target.value)}
-            />
+            <NumInput value={data.prevu} onChange={(v) => set("prevu", v)} />
           </label>
           <label className="row-field">
             <span>{t("Mis de côté")}</span>
-            <input
-              type="text"
-              inputMode="decimal"
-              className="r"
-              value={data.mis_de_cote ?? ""}
-              onChange={(e) => set("mis_de_cote", e.target.value)}
-            />
+            <NumInput value={data.mis_de_cote} onChange={(v) => set("mis_de_cote", v)} />
           </label>
         </Box>
         <section className={`reste ${tot.reste < 0 ? "neg" : ""}`}>
@@ -413,98 +424,117 @@ export function Notes({ data, set }) {
   );
 }
 
-/* ---------- Pages bonus (statiques) ---------- */
+/* ---------- Pages « conseils » et « guide » (statiques, pages 14 et 15 du PDF) ---------- */
 
-export function Bonus() {
+export function ConseilsPage() {
   const { t } = useLang();
-  const [copied, setCopied] = useState(false);
-  const message = t(
-    "Bonjour ! Merci pour ton message. Voici [produit] : [prix] FCFA, livraison à [ville] en [délai], paiement : [mode de paiement]. Je te le réserve ?"
-  );
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(message);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      /* presse-papiers indisponible */
-    }
-  };
-  const reasons = [
+  const tips = [
     [
-      t("Tu réponds trop tard"),
-      t("Un client qui écrit veut souvent acheter tout de suite. Si tu réponds après plusieurs heures, il est déjà chez un autre vendeur."),
-      t("réponds dans les 15 minutes, ou mets un message d’accueil automatique."),
+      t("Répondre trop tard"),
+      t("Un client intéressé peut rapidement se tourner vers un autre vendeur s’il n’obtient pas de réponse."),
+      [t("Répondre rapidement."), t("Accueillir chaque client poliment."), t("Préparer des réponses aux questions fréquentes.")],
     ],
     [
-      t("Tes informations sont floues"),
-      t("Quand le prix, la livraison ou le paiement ne sont pas clairs, le client pose trop de questions et finit par abandonner."),
-      t("donne dès le premier message le prix, la livraison et le mode de paiement."),
+      t("Donner des informations incomplètes"),
+      t("Un client hésite lorsqu’il ne comprend pas exactement ce que tu proposes."),
+      [t("Présenter clairement le produit et son prix."), t("Expliquer la livraison et le paiement."), t("Répondre simplement aux questions.")],
     ],
     [
-      t("Tu ne relances jamais"),
-      t("Beaucoup de clients disent « je vais réfléchir » puis oublient. Sans relance, ces ventes sont perdues."),
-      t("écris-leur un petit message poli le lendemain."),
+      t("Ne pas faire de suivi"),
+      t("Certains clients sont intéressés, mais ne passent pas immédiatement commande."),
+      [t("Recontacter poliment les clients intéressés."), t("Éviter d’envoyer trop de messages."), t("Respecter leur décision.")],
     ],
   ];
   return (
     <>
-      <SheetHeader>
-        <div className="pill">{t("BONUS GRATUIT")}</div>
-        <h1 className="title small">{t("Tu vends en ligne, mais les clients n’achètent pas ?")}</h1>
-      </SheetHeader>
-      <h3 className="box-title center">{t("3 raisons fréquentes")}</h3>
-      {reasons.map(([title, p, a], i) => (
-        <div className="reason" key={i}>
-          <span className="num">{i + 1}</span>
-          <div>
-            <h4>{title}</h4>
-            <p>{p}</p>
-            <p>
-              <strong>{t("À faire :")}</strong> {a}
-            </p>
-          </div>
-        </div>
+      <header className="sheet-head">
+        <div className="kicker">{t("CONSEILS POUR MIEUX VENDRE")}</div>
+        <h1 className="title small upper">{t("Comment mieux convertir tes clients ?")}</h1>
+      </header>
+      <p className="para">
+        {t("Recevoir des messages de clients intéressés, c’est une bonne chose. Mais savoir les accompagner jusqu’à la commande, c’est encore plus important.")}
+      </p>
+      {tips.map(([title, text, items], i) => (
+        <section className="box tip" key={i}>
+          <h3 className="tip-title">
+            <span className="num small">{i + 1}</span>
+            {title}
+          </h3>
+          <p className="tip-text">{text}</p>
+          <h4 className="box-title mini">{t("CONSEILS :")}</h4>
+          <ul className="bullets">
+            {items.map((it) => (
+              <li key={it}>{it}</li>
+            ))}
+          </ul>
+        </section>
       ))}
-      <Box title={t("Message prêt à copier")}>
-        <p className="copy-text">{message}</p>
-        <button type="button" className="gold-btn small" onClick={copy}>
-          {copied ? t("Copié ✓") : t("Copier le message")}
-        </button>
-      </Box>
+      <section className="takeaway">
+        <h4 className="box-title">{t("À RETENIR")}</h4>
+        <p>{t("Une bonne vente ne dépend pas uniquement du produit. La manière dont tu communiques avec tes clients peut aussi faire la différence.")}</p>
+      </section>
+      <p className="closing">
+        {t("Tu peux aller encore plus loin. Pour développer ton activité, tu as besoin des bonnes méthodes, des bons outils et d’une stratégie claire.")}
+      </p>
     </>
   );
 }
 
-export function Guide({ onWhatsApp }) {
+export function OpportunitePage({ onGuide }) {
   const { t } = useLang();
+  const contents = [
+    t("Trouver tes premiers clients sur Facebook, TikTok et WhatsApp."),
+    t("Présenter ton produit et ton offre de façon claire et rassurante."),
+    t("Répondre aux clients avec confiance, grâce à 20 scripts WhatsApp prêts à copier."),
+    t("Gérer les hésitations (« c’est cher », « je vais réfléchir ») et relancer poliment."),
+    t("Transformer une demande en commande, étape par étape."),
+    t("Calculer ton prix et ta marge avant de dépenser en publicité."),
+    t("Te faire payer par Mobile Money en sécurité et éviter les pièges courants."),
+    t("Suivre tes ventes avec un plan d’action de 30 jours."),
+  ];
   return (
     <>
-      <SheetHeader>
-        <div className="pill">{t("ET MAINTENANT ?")}</div>
-        <h1 className="title">{t("Lance ton premier business en ligne")}</h1>
-      </SheetHeader>
+      <header className="sheet-head">
+        <div className="kicker">{t("UNE OPPORTUNITÉ POUR ALLER PLUS LOIN")}</div>
+        <h1 className="title small upper">{t("Et si tu développais aussi ton activité en ligne ?")}</h1>
+      </header>
       <p className="para">
-        {t("Tu as ton planner pour organiser ton année. Si tu veux lancer ton premier business en ligne, je te montre comment, étape par étape, dans mon guide.")}
+        {t("Que tu commences à vendre sur Internet ou que tu aies déjà une activité, ce guide t’aide à trouver des clients et à mieux les accompagner jusqu’à la commande.")}
       </p>
       <p className="para">
-        {t("Si les clients t’écrivent mais ne passent pas l’achat, je te montre aussi quoi faire, dans ce guide.")}
+        {t("Que tu vendes avec ton propre stock ou sans stock, découvre des méthodes simples et pratiques pour avancer.")}
       </p>
-      <div className="guide-card">
-        <span>{t("LE GUIDE")}</span>
-        <h2>{t("Vendre en ligne au Cameroun")}</h2>
-        <strong>5 000 FCFA</strong>
-        <small>{t("Guide PDF envoyé après paiement")}</small>
-      </div>
-      <Box title={t("Pour l’obtenir")}>
-        <p className="para center">{t("Écris-moi sur WhatsApp là où tu as commandé ce planner.")}</p>
-        <p className="para center">{t("Je te montre toutes les étapes dans ce guide.")}</p>
-        <p className="center">
-          <button type="button" className="gold-btn small" onClick={onWhatsApp}>
-            {t("Contacter sur WhatsApp")}
-          </button>
-        </p>
-      </Box>
+
+      <section className="guide-hero">
+        <h2>{t("LE GUIDE DU VENDEUR DIGITAL")}</h2>
+        <p>{t("Des méthodes simples pour trouver des clients et les transformer en commandes.")}</p>
+      </section>
+
+      <h4 className="list-head">{t("CONTENU DU GUIDE")}</h4>
+      <ol className="guide-list">
+        {contents.map((c) => (
+          <li key={c}>{c}</li>
+        ))}
+      </ol>
+
+      <section className="bonus-box">
+        <span>{t("BONUS OFFERT")}</span>
+        <h3>{t("20 IDÉES DE BUSINESS À LANCER AU CAMEROUN")}</h3>
+        <p>{t("Un bonus pour découvrir différentes possibilités d’activités et trouver des idées adaptées à ses moyens et à ses objectifs.")}</p>
+      </section>
+
+      <section className="price-card">
+        <s>7 900 FCFA</s>
+        <strong>5 900 FCFA</strong>
+        <small>{t("TARIF EXCEPTIONNEL RÉSERVÉ AUX ACHETEURS DU PLANNER 2027")}</small>
+      </section>
+
+      <p className="center">
+        <button type="button" className="gold-btn cta" onClick={onGuide}>
+          {t("DÉCOUVRIR LE GUIDE")} →
+        </button>
+      </p>
+      <p className="closing">{t("Un guide numérique complémentaire à ton Planner 2027.")}</p>
     </>
   );
 }
