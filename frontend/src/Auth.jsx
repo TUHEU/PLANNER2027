@@ -1,14 +1,19 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { getCountries, getCountryCallingCode } from "libphonenumber-js";
 import { api } from "./api.js";
 import { WA_DISPLAY, WA_NUMBER, YEAR } from "./data.js";
 import { useLang, errText } from "./i18n.jsx";
 
 // Mêmes motifs que TaskLink (contrôle immédiat dans le navigateur ; le serveur refait toujours les vérifications)
-export const EMAIL_PATTERN =
-  "(?!.*\\.\\.)[a-z](?:[a-z0-9._%+\\-]*[a-z0-9])?@(?:[a-z0-9](?:[a-z0-9\\-]{0,61}[a-z0-9])?\\.)+[a-z]{2,24}";
 export const NAME_PATTERN = "\\p{L}+(?:[ '’.\\-]{1,2}\\p{L}+)*\\.?";
 export const PHONE_PATTERN = "[+0-9 \\(\\)\\.\\-]{9,25}";
 export const PASSWORD_PATTERN = "(?=.*[A-Za-z])(?=.*[0-9]).{8,128}";
+
+const COUNTRIES = getCountries().map((country) => ({
+  country,
+  callingCode: getCountryCallingCode(country),
+  flag: String.fromCodePoint(...country.split("").map((letter) => 127397 + letter.charCodeAt(0))),
+}));
 
 /* ---------- Pop-up WhatsApp ---------- */
 
@@ -47,7 +52,7 @@ export function WhatsAppModal({ open, topic = "help", onClose }) {
         <button ref={closeRef} type="button" className="modal-x" onClick={onClose} aria-label={t("Fermer")}>
           ×
         </button>
-        <div className="brand">{t("MON PLANNER")} {YEAR}</div>
+        <img className="modal-logo" src="/planner-logo.png" alt={`${t("MON PLANNER")} ${YEAR}`} />
         <h2 id="wa-title" className="modal-title">
           {guide ? t("Obtenir le guide sur WhatsApp") : t("Contactez-nous sur WhatsApp")}
         </h2>
@@ -113,13 +118,19 @@ function PasswordField({ label, value, onChange, autoComplete, pattern, placehol
 
 /* ---------- Écran de connexion / création de compte ---------- */
 
-export default function AuthScreen({ onAuth, onWhatsApp }) {
+export default function AuthScreen({ onAuth, onWhatsApp, theme, onThemeChange }) {
   const { t, lang } = useLang();
   const [mode, setMode] = useState("login"); // "login" | "register"
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [f, setF] = useState({ full_name: "", phone: "", email: "", password: "", confirm: "" });
+  const [f, setF] = useState({ full_name: "", phone: "", password: "", confirm: "" });
+  const [country, setCountry] = useState("CM");
+  const countryNames = useMemo(() => new Intl.DisplayNames([lang], { type: "region" }), [lang]);
+  const sortedCountries = useMemo(() => [...COUNTRIES].sort((a, b) =>
+    countryNames.of(a.country).localeCompare(countryNames.of(b.country), lang)), [countryNames, lang]);
+  const countryCode = getCountryCallingCode(country);
   const set = (k) => (v) => setF((s) => ({ ...s, [k]: typeof v === "string" ? v : v.target.value }));
+  const fullPhone = () => `${countryCode}${f.phone.replace(/\D/g, "").replace(/^0/, "")}`;
 
   const switchMode = (m) => {
     setMode(m);
@@ -138,15 +149,22 @@ export default function AuthScreen({ onAuth, onWhatsApp }) {
     try {
       const r =
         mode === "login"
-          ? await api("/login", "POST", { email: f.email, password: f.password })
+          ? await api("/login", "POST", { phone: fullPhone(), password: f.password })
           : await api("/register", "POST", {
               full_name: f.full_name,
-              phone: f.phone,
-              email: f.email,
+              phone: fullPhone(),
               password: f.password,
               lang,
               theme: localStorage.getItem("planner_theme") || "or",
             });
+      try {
+        if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission();
+      } catch { /* les permissions peuvent être indisponibles */ }
+      try {
+        sessionStorage.setItem("planner_welcome_message", mode === "register"
+          ? "Bienvenue ! Ton compte est créé."
+          : "Tu es connecté·e. Ravi·e de te revoir !");
+      } catch { /* stockage de session indisponible */ }
       onAuth(r.user);
     } catch (err) {
       setError(errText(err, t));
@@ -159,22 +177,42 @@ export default function AuthScreen({ onAuth, onWhatsApp }) {
     <div className="auth">
       <div className="auth-top">
         <LangToggle />
+        <button
+          type="button"
+          className="auth-theme-toggle"
+          onClick={() => {
+            if (theme === "nuit") onThemeChange(localStorage.getItem("planner_day_theme") || "or");
+            else {
+              localStorage.setItem("planner_day_theme", theme);
+              onThemeChange("nuit");
+            }
+          }}
+          aria-label={theme === "nuit" ? t("Passer au thème clair") : t("Passer au thème nuit")}
+          title={theme === "nuit" ? t("Passer au thème clair") : t("Passer au thème nuit")}
+        >
+          {theme === "nuit" ? "☀️" : "🌙"}
+        </button>
       </div>
 
       <div className="auth-grid">
-        <aside className="auth-cover" aria-hidden="true">
-          <img src="/cover.jpg" alt="" />
-        </aside>
-
         <section className="sheet auth-sheet">
           <header className="sheet-head">
-            <div className="brand">{t("MON PLANNER")} {YEAR}</div>
+            <img className="auth-logo" src="/planner-logo.png" alt={`${t("MON PLANNER")} ${YEAR}`} />
             <h1 className="title">
               {isLogin ? t("Connexion") : t("Créer mon compte")}
               <small>{isLogin ? t("Content de te revoir") : t("Commence ton année 2027")}</small>
             </h1>
             <div className="pill">{isLogin ? t("ACCÈS À MON PLANNER") : t("NOUVEAU COMPTE")}</div>
           </header>
+
+          <div className="auth-tabs" role="tablist" aria-label={t("Accès au compte")}>
+            <button type="button" role="tab" aria-selected={isLogin} className={isLogin ? "active" : ""} onClick={() => switchMode("login")}>
+              {t("Se connecter")}
+            </button>
+            <button type="button" role="tab" aria-selected={!isLogin} className={!isLogin ? "active" : ""} onClick={() => switchMode("register")}>
+              {t("Créer un compte")}
+            </button>
+          </div>
 
           <form onSubmit={submit} className="auth-form" noValidate={false}>
             {!isLogin && (
@@ -195,40 +233,34 @@ export default function AuthScreen({ onAuth, onWhatsApp }) {
                     required
                   />
                 </label>
-                <label className="box field">
-                  <span className="box-title">{t("Téléphone")}</span>
-                  <input
-                    name="phone"
-                    type="tel"
-                    value={f.phone}
-                    onChange={set("phone")}
-                    autoComplete="tel"
-                    maxLength={25}
-                    pattern={PHONE_PATTERN}
-                    title={t("Exemple : +237 677 12 34 56")}
-                    placeholder="+237 6XX XXX XXX"
-                    required
-                  />
-                </label>
               </>
             )}
 
             <label className="box field">
-              <span className="box-title">{t("Adresse e-mail")}</span>
-              <input
-                name="email"
-                type="email"
-                value={f.email}
-                onChange={set("email")}
-                autoComplete="email"
-                autoCapitalize="none"
-                spellCheck={false}
-                maxLength={120}
-                pattern={isLogin ? undefined : EMAIL_PATTERN}
-                title={t("Exemple : nom@exemple.com (minuscules uniquement, commence par une lettre, pas de double point)")}
-                placeholder="nom@exemple.com"
-                required
-              />
+              <span className="box-title">{t("Téléphone")}</span>
+              <span className="phone-input-row">
+                <span className="phone-country">
+                  <span aria-hidden="true">{COUNTRIES.find((item) => item.country === country)?.flag}</span>
+                  <select aria-label={t("Indicatif du pays")} value={country} onChange={(e) => setCountry(e.target.value)}>
+                    {sortedCountries.map((item) => <option key={item.country} value={item.country}>
+                      {item.flag} +{item.callingCode} {countryNames.of(item.country)}
+                    </option>)}
+                  </select>
+                </span>
+                <input
+                  name="phone"
+                  type="tel"
+                  value={f.phone}
+                  onChange={set("phone")}
+                  autoComplete="tel-national"
+                  inputMode="tel"
+                  maxLength={20}
+                  pattern="[0-9 \(\)\-]{6,20}"
+                  title={t("Entre ton numéro sans l’indicatif du pays")}
+                  placeholder={country === "CM" ? "6XX XXX XXX" : t("Numéro de téléphone")}
+                  required
+                />
+              </span>
             </label>
 
             <PasswordField
