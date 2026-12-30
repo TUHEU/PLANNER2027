@@ -44,6 +44,21 @@ function viewFromHash() {
   return { settings: false, idx: i >= 0 ? i : 0 };
 }
 
+function SplashScreen({ onDone }) {
+  const { t } = useLang();
+  return (
+    <main className="splash-screen" aria-label={t("Mon Planner 2027")}>
+      <video className="splash-video" autoPlay muted playsInline preload="auto" onEnded={onDone} onError={onDone}>
+        <source src="/splash.mp4" type="video/mp4" />
+      </video>
+      <div className="splash-overlay">
+        <img src="/planner-logo.png" alt="Mon Planner 2027" />
+        <button type="button" className="splash-skip" onClick={onDone}>{t("Passer")}</button>
+      </div>
+    </main>
+  );
+}
+
 /* ====================================================================== */
 /* Le planner (page ouverte après connexion)                               */
 /* ====================================================================== */
@@ -295,7 +310,9 @@ function Planner({ user, setUser, applyPrefs, onLogout, onExpired, openWA }) {
       </div>
 
       <nav className={`side ${menu ? "open" : ""}`}>
-        <div className="side-title">{t("MON PLANNER")} 2027</div>
+        <div className="side-title">
+          <img className="side-logo" src="/planner-logo.png" alt={`${t("MON PLANNER")} 2027`} />
+        </div>
         <ol>
           <li>
             <button type="button" className={year ? "current" : ""} aria-current={year ? "page" : undefined} onClick={goYear}>
@@ -375,10 +392,21 @@ function Planner({ user, setUser, applyPrefs, onLogout, onExpired, openWA }) {
 /* ====================================================================== */
 export default function App() {
   const [boot, setBoot] = useState("loading"); // loading | ready
+  const [splashDone, setSplashDone] = useState(false);
   const [user, setUser] = useState(null);
   const [lang, setLang] = useState(() => store.get("planner_lang", "fr"));
   const [theme, setTheme] = useState(() => store.get("planner_theme", "or"));
   const [wa, setWa] = useState({ open: false, topic: "help" });
+
+  useEffect(() => {
+    if (splashDone) return undefined;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setSplashDone(true);
+      return undefined;
+    }
+    const timeout = window.setTimeout(() => setSplashDone(true), 12000);
+    return () => window.clearTimeout(timeout);
+  }, [splashDone]);
 
   useEffect(() => {
     const ripple = (button, x, y) => {
@@ -471,8 +499,11 @@ export default function App() {
 
   return (
     <LangProvider lang={lang} setLang={(l) => applyPrefs({ lang: l })}>
-      {boot === "loading" ? (
+      {!splashDone ? (
+        <SplashScreen onDone={() => setSplashDone(true)} />
+      ) : boot === "loading" ? (
         <div className="boot" aria-busy="true">
+          <img className="boot-logo" src="/planner-logo.png" alt="" />
           <div className="brand">MON PLANNER 2027</div>
         </div>
       ) : user ? (

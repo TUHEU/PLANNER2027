@@ -52,7 +52,7 @@ export function WhatsAppModal({ open, topic = "help", onClose }) {
         <button ref={closeRef} type="button" className="modal-x" onClick={onClose} aria-label={t("Fermer")}>
           ×
         </button>
-        <div className="brand">{t("MON PLANNER")} {YEAR}</div>
+        <img className="modal-logo" src="/planner-logo.png" alt={`${t("MON PLANNER")} ${YEAR}`} />
         <h2 id="wa-title" className="modal-title">
           {guide ? t("Obtenir le guide sur WhatsApp") : t("Contactez-nous sur WhatsApp")}
         </h2>
@@ -197,7 +197,7 @@ export default function AuthScreen({ onAuth, onWhatsApp, theme, onThemeChange })
       <div className="auth-grid">
         <section className="sheet auth-sheet">
           <header className="sheet-head">
-            <div className="brand">{t("MON PLANNER")} {YEAR}</div>
+            <img className="auth-logo" src="/planner-logo.png" alt={`${t("MON PLANNER")} ${YEAR}`} />
             <h1 className="title">
               {isLogin ? t("Connexion") : t("Créer mon compte")}
               <small>{isLogin ? t("Content de te revoir") : t("Commence ton année 2027")}</small>
