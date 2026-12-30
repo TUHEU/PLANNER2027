@@ -3,7 +3,7 @@ import { api } from "./api.js";
 import { THEMES, YEAR } from "./data.js";
 import { useLang, errText } from "./i18n.jsx";
 import { Box, SaveBar, SheetHeader } from "./pages.jsx";
-import { EMAIL_PATTERN, NAME_PATTERN, PHONE_PATTERN, PASSWORD_PATTERN } from "./Auth.jsx";
+import { NAME_PATTERN, PHONE_PATTERN, PASSWORD_PATTERN } from "./Auth.jsx";
 
 const HELP = [
   [
@@ -39,11 +39,11 @@ function Field({ label, children }) {
 
 function ProfileBox({ user, onUser }) {
   const { t } = useLang();
-  const initial = { full_name: user.full_name, phone: user.phone, email: user.email };
+  const initial = { full_name: user.full_name, phone: user.phone };
   const [f, setF] = useState(initial);
   const [flag, setFlag] = useState(null); // "saving" | "saved" | "error"
   const [err, setErr] = useState("");
-  const dirty = JSON.stringify(f) !== JSON.stringify({ full_name: user.full_name, phone: user.phone, email: user.email });
+  const dirty = JSON.stringify(f) !== JSON.stringify({ full_name: user.full_name, phone: user.phone });
   const set = (k) => (e) => {
     setF((s) => ({ ...s, [k]: e.target.value }));
     setFlag(null);
@@ -57,7 +57,7 @@ function ProfileBox({ user, onUser }) {
     try {
       const r = await api("/me", "PUT", f);
       onUser(r.user);
-      setF({ full_name: r.user.full_name, phone: r.user.phone, email: r.user.email });
+      setF({ full_name: r.user.full_name, phone: r.user.phone });
       setFlag("saved");
       setTimeout(() => setFlag((x) => (x === "saved" ? null : x)), 2500);
     } catch (ex) {
@@ -76,11 +76,6 @@ function ProfileBox({ user, onUser }) {
         <Field label={t("Téléphone")}>
           <input type="tel" value={f.phone} onChange={set("phone")} autoComplete="tel" maxLength={25}
                  pattern={PHONE_PATTERN} title={t("Exemple : +237 677 12 34 56")} required />
-        </Field>
-        <Field label={t("Adresse e-mail")}>
-          <input type="email" value={f.email} onChange={set("email")} autoComplete="email" autoCapitalize="none"
-                 spellCheck={false} maxLength={120} pattern={EMAIL_PATTERN}
-                 title={t("Exemple : nom@exemple.com (minuscules uniquement, commence par une lettre, pas de double point)")} required />
         </Field>
         <SaveBar status={status} updatedAt={null} errorText={err} onSave={save} />
       </form>
@@ -161,7 +156,7 @@ export default function Settings({ user, onUser, onPrefs, onLogout, onWhatsApp }
         <div className="account-row">
           <div>
             <strong className="acc-name">{user.full_name}</strong>
-            <div className="acc-mail">{user.email}</div>
+            <div className="acc-mail">{user.phone}</div>
           </div>
           {confirmOut ? (
             <div className="confirm-out">

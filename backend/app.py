@@ -3,17 +3,18 @@
 Lancer :  python app.py   (puis ouvrir http://localhost:5000)
 
 - Stockage : SQLite (planner.db, créé automatiquement à côté de ce fichier)
-- Comptes : inscription / connexion par e-mail avec les mêmes restrictions que TaskLink
-  (e-mail strict en minuscules, nom réel, téléphone valide, mot de passe solide,
+- Comptes : inscription / connexion par téléphone
+  (nom réel, téléphone international valide, mot de passe solide,
   5 essais ratés max par 10 minutes, mots de passe hachés, sessions de 7 jours).
 - Chaque personne ne voit et ne modifie que ses propres pages.
 
 API (toutes en JSON) :
     POST /api/register          crée le compte et connecte
     POST /api/login             connexion
+    GET  /api/login-events      nouvelles connexions depuis un autre appareil
     POST /api/logout            déconnexion
     GET  /api/me                profil de la personne connectée (401 sinon)
-    PUT  /api/me                modifie nom, téléphone, e-mail, langue, thème
+    PUT  /api/me                modifie nom, téléphone, langue, thème
     PUT  /api/me/password       change le mot de passe
     GET  /api/pages             toutes mes pages
     GET/PUT/DELETE /api/pages/<cle>
@@ -124,6 +125,15 @@ def init_db():
                    PRIMARY KEY (user_id, cle)
                )"""
         )
+        conn.execute(
+            """CREATE TABLE IF NOT EXISTS login_events (
+                   id INTEGER PRIMARY KEY AUTOINCREMENT,
+                   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                   device_id TEXT NOT NULL,
+                   created_at TEXT NOT NULL
+               )"""
+        )
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_login_events_user_id ON login_events(user_id, id)")
         conn.commit()
 
 
@@ -133,7 +143,7 @@ def now_iso():
 
 # ---------------------------------------------------------------- sessions
 def public_user(u):
-    return {"id": u["id"], "full_name": u["full_name"], "phone": u["phone"], "email": u["email"],
+    return {"id": u["id"], "full_name": u["full_name"], "phone": u["phone"],
             "lang": u["lang"], "theme": u["theme"]}
 
 
@@ -168,65 +178,106 @@ def note_failure(key):
     attempts[key] = attempts.get(key, []) + [time.time()]
 
 
-def start_session(uid):
+def request_device_id():
+    value = request.headers.get("X-Device-ID", "")
+    return value if re.fullmatch(r"[A-Za-z0-9_-]{12,80}", value) else secrets.token_urlsafe(24)
+
+
+def start_session(uid, device_id):
     session.clear()
     session.permanent = True
     session["uid"] = uid
+    session["device_id"] = device_id
+
+
+def record_login(uid, device_id):
+    q("INSERT INTO login_events (user_id, device_id, created_at) VALUES (?,?,?)",
+      (uid, device_id, now_iso()), commit=True)
+    q("DELETE FROM login_events WHERE user_id=? AND id NOT IN "
+      "(SELECT id FROM login_events WHERE user_id=? ORDER BY id DESC LIMIT 200)", (uid, uid), commit=True)
 
 
 # ---------------------------------------------------------------- comptes
 @app.post("/api/register")
 def register():
     d = H.body()
-    name, phone, email = H.clean_name(H.text(d, "full_name")), H.text(d, "phone"), H.text(d, "email")
+    name, phone = H.clean_name(H.text(d, "full_name")), H.text(d, "phone")
     password = d.get("password")
-    if not (name and phone and email) or not isinstance(password, str) or not password:
+    if not (name and phone) or not isinstance(password, str) or not password:
         return H.fail("required")
     if len(password) > 128 or len(name) > 80:
         return H.fail("too_long")
-    problem = H.email_problem(email)
-    if problem:
-        return H.fail(problem)
     if not H.valid_name(name):
         return H.fail("bad_name")
     phone = H.clean_phone(phone)
     if not phone:
         return H.fail("bad_phone")
-    problem = H.password_problem(password, email, name)
+    problem = H.password_problem(password, phone, name)
     if problem:
         return H.fail(problem)
-    if q("SELECT id FROM users WHERE email=?", (email,), one=True):
-        return H.fail("email_used", 409)
+    if q("SELECT id FROM users WHERE phone=?", (phone,), one=True):
+        return H.fail("phone_used", 409)
     first = q("SELECT COUNT(*) AS c FROM users", one=True)["c"] == 0
     lang = d.get("lang") if d.get("lang") in LANGS else "fr"
     theme = d.get("theme") if d.get("theme") in THEMES else "or"
     try:
+        # `email` remains an internal legacy database column; new accounts use a
+        # generated value so the existing SQLite schema and user data stay intact.
+        internal_email = "phone-" + re.sub(r"\D", "", phone) + "@accounts.planner.invalid"
         uid = q("INSERT INTO users (full_name, phone, email, password, lang, theme, created_at) VALUES (?,?,?,?,?,?,?)",
-                (name, phone, email, generate_password_hash(password), lang, theme, now_iso()), commit=True)
-    except sqlite3.IntegrityError:                  # deux inscriptions simultanées avec le même e-mail
-        return H.fail("email_used", 409)
+                (name, phone, internal_email, generate_password_hash(password), lang, theme, now_iso()), commit=True)
+    except sqlite3.IntegrityError:                  # conflit sur un compte déjà créé
+        return H.fail("phone_used", 409)
     if first and q("SELECT 1 FROM sqlite_master WHERE type='table' AND name='legacy_pages'", one=True):
         q("INSERT INTO pages (user_id, cle, data, updated_at) SELECT ?, cle, data, updated_at FROM legacy_pages",
           (uid,), commit=True)
-    start_session(uid)
+    device_id = request_device_id()
+    start_session(uid, device_id)
+    record_login(uid, device_id)
     return jsonify(ok=True, user=public_user(q("SELECT * FROM users WHERE id=?", (uid,), one=True)))
 
 
 @app.post("/api/login")
 def login():
     d = H.body()
-    key, password = H.text(d, "email").lower(), d.get("password")
+    key, password = H.clean_phone(H.text(d, "phone")), d.get("password")
     if not key or not isinstance(password, str) or not password:
         return H.fail("bad_login", 401)
     if too_many(key):
         return H.fail("too_many", 429)
-    u = q("SELECT * FROM users WHERE email=?", (key,), one=True)
+    u = q("SELECT * FROM users WHERE phone=?", (key,), one=True)
     if not u or not check_password_hash(u["password"], password):
         note_failure(key)
         return H.fail("bad_login", 401)
     attempts.pop(key, None)
-    start_session(u["id"])
+    device_id = request_device_id()
+    start_session(u["id"], device_id)
+    record_login(u["id"], device_id)
     return jsonify(ok=True, user=public_user(u))
+
+
+@app.get("/api/login-events")
+@login_required
+def login_events(u):
+    device_id = request.headers.get("X-Device-ID", "")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{12,80}", device_id):
+        device_id = session.get("device_id", "")
+    else:
+        session["device_id"] = device_id
+    latest = q("SELECT COALESCE(MAX(id), 0) AS id FROM login_events WHERE user_id=?", (u["id"],), one=True)["id"]
+    raw_after = request.args.get("after")
+    if raw_after is None:
+        return jsonify(cursor=latest, events=[])
+    try:
+        after = max(0, int(raw_after))
+    except (TypeError, ValueError):
+        after = latest
+    rows = q("SELECT id, device_id, created_at FROM login_events "
+             "WHERE user_id=? AND id>? ORDER BY id LIMIT 50", (u["id"], after))
+    cursor = rows[-1]["id"] if rows else max(after, latest)
+    events = [{"id": row["id"], "created_at": row["created_at"]} for row in rows
+              if row["device_id"] != device_id]
+    return jsonify(cursor=cursor, events=events)
 
 
 @app.post("/api/logout")
@@ -245,7 +296,7 @@ def me(u):
 @login_required
 def update_me(u):
     d = H.body()
-    name, phone, email = u["full_name"], u["phone"], u["email"]
+    name, phone = u["full_name"], u["phone"]
     lang, theme = u["lang"], u["theme"]
 
     if "full_name" in d:
@@ -256,14 +307,9 @@ def update_me(u):
         phone = H.clean_phone(H.text(d, "phone"))
         if not phone:
             return H.fail("bad_phone")
-    if "email" in d:
-        email = H.text(d, "email")
-        problem = H.email_problem(email)
-        if problem:
-            return H.fail(problem)
-        taken = q("SELECT id FROM users WHERE email=? AND id<>?", (email, u["id"]), one=True)
+        taken = q("SELECT id FROM users WHERE phone=? AND id<>?", (phone, u["id"]), one=True)
         if taken:
-            return H.fail("email_used", 409)
+            return H.fail("phone_used", 409)
     if "lang" in d:
         if d["lang"] not in LANGS:
             return H.fail("bad_value")
@@ -273,10 +319,10 @@ def update_me(u):
             return H.fail("bad_value")
         theme = d["theme"]
     try:
-        q("UPDATE users SET full_name=?, phone=?, email=?, lang=?, theme=? WHERE id=?",
-          (name, phone, email, lang, theme, u["id"]), commit=True)
+        q("UPDATE users SET full_name=?, phone=?, lang=?, theme=? WHERE id=?",
+          (name, phone, lang, theme, u["id"]), commit=True)
     except sqlite3.IntegrityError:
-        return H.fail("email_used", 409)
+        return H.fail("phone_used", 409)
     return jsonify(ok=True, user=public_user(q("SELECT * FROM users WHERE id=?", (u["id"],), one=True)))
 
 
@@ -293,7 +339,7 @@ def change_password(u):
     if not check_password_hash(u["password"], current):
         note_failure(key)
         return H.fail("wrong_current_password", 401)
-    problem = H.password_problem(new, u["email"], u["full_name"])
+    problem = H.password_problem(new, u["phone"], u["full_name"])
     if problem:
         return H.fail(problem)
     if current == new:

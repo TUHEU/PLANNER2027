@@ -7,9 +7,10 @@ sont stockées dans SQLite (`backend/planner.db`), **séparées par compte**.
 
 ## Comptes (mêmes règles que TaskLink)
 - Page de connexion + création de compte ; on est connecté pour 7 jours.
-- E-mail strict : minuscules, commence par une lettre, pas de « .. », vrai domaine ; les adresses Gmail doivent avoir 6 à 30 caractères.
+- Connexion et création de compte avec numéro de téléphone international (indicatif et pays), sans adresse e-mail.
 - Nom réel (lettres seulement), téléphone valide (Cameroun ou format international), mot de passe de 8 caractères minimum avec lettre + chiffre, pas de mot de passe trop courant.
-- 5 mots de passe faux = blocage de 10 minutes. Mots de passe hachés. Un e-mail = un seul compte.
+- 5 mots de passe faux = blocage de 10 minutes. Mots de passe hachés. Un numéro de téléphone = un seul compte.
+- Une notification est enregistrée lorsqu’une connexion est détectée depuis un autre appareil. Les appareils déjà connectés vérifient les nouvelles connexions toutes les 20 secondes ; les alertes du navigateur demandent l’autorisation et nécessitent que le planner soit ouvert.
 - Les données de l'ancienne version (sans comptes) sont rattachées au **premier compte créé**.
 - Pop-up « Contactez-nous sur WhatsApp » (+237 6 82 89 51 23) sur la page de connexion, dans Réglages et dans le menu.
 - **Réglages** : déconnexion, langue (FR/EN), aide, modifier le profil et le mot de passe, thème (Doré / Nuit / Rose). Langue et thème suivent le compte.

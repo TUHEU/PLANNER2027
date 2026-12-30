@@ -1,6 +1,7 @@
 import React from "react";
 import {
   YEAR,
+  MONTHS,
   BUDGET_SECTIONS,
   WEEKDAYS,
   monthGrid,
@@ -77,27 +78,93 @@ function Lines({ value, onChange, rows = 4, placeholder = "" }) {
 
 /* ---------- Couverture ---------- */
 
-export function Cover({ onStart }) {
-  const { t } = useLang();
+export function Cover({ onOpenMonth, onGoals, onYear }) {
+  const { t, lang } = useLang();
+  const today = new Date();
+  const month = MONTHS[today.getFullYear() === YEAR ? today.getMonth() : 0];
+  const daysLeft = Math.ceil((Date.UTC(YEAR, 0, 1) - today.getTime()) / 86400000);
+  const countdown = daysLeft > 0
+    ? lang === "en" ? `${daysLeft} day${daysLeft === 1 ? "" : "s"} until 2027 ✨` : `Plus que ${daysLeft} jour${daysLeft === 1 ? "" : "s"} avant 2027 ✨`
+    : t("Chaque petit pas compte.");
   return (
-    <div className="cover">
-      <img src="/cover.jpg" alt={t("Mon Planner 2027 — Mes objectifs, mon budget, ma vie")} />
-      <button type="button" className="gold-btn" onClick={onStart}>
-        {t("Ouvrir mon planner →")}
-      </button>
+    <div className="home-hero">
+      <div className="home-cover-frame">
+        <img className="home-cover" src="/cover.jpg" alt={t("Mon Planner 2027 — Mes objectifs, mon budget, ma vie")} />
+      </div>
+      <div className="home-copy">
+        <h1 className="home-title">{lang === "en" ? "My Planner 2027" : "Mon planner 2027"}</h1>
+        <p className="home-slogan">{t("Mes objectifs, mon budget, ma vie")}</p>
+        <p className="home-countdown">{countdown}</p>
+        <div className="home-actions">
+          <button type="button" className="gold-btn" onClick={() => onOpenMonth(month)}>
+            {lang === "en" ? `Open ${monthName(month, lang)}` : `Ouvrir ${monthName(month, lang).toLowerCase()}`}
+          </button>
+          <button type="button" className="ghost-btn" onClick={onGoals}>{t("Écrire mes 5 objectifs")}</button>
+          <button type="button" className="ghost-btn" onClick={onYear}>{t("Mon année")} {YEAR}</button>
+        </div>
+        <p className="home-signoff">{t("Organise ton année, apaise ton esprit")}</p>
+      </div>
     </div>
+  );
+}
+
+export function YearOverview({ onOpenMonth }) {
+  const { t, lang } = useLang();
+  return (
+    <section className="year-overview">
+      <SheetHeader>
+        <h1 className="title">{t("Mon année")} {YEAR}</h1>
+        <p className="year-slogan">{t("Clique sur un mois pour ouvrir ses objectifs et son budget.")}</p>
+      </SheetHeader>
+      <div className="year-grid">
+        {MONTHS.map((month) => (
+          <a key={month.id} className="year-month" href={`#/${month.id}_mois`} onClick={(e) => { e.preventDefault(); onOpenMonth(month); }}>
+            <h2>{monthName(month, lang)}</h2>
+            <table aria-label={monthName(month, lang)}>
+              <thead><tr>{WEEKDAYS[lang].map((day, i) => <th key={i}>{day}</th>)}</tr></thead>
+              <tbody>{monthGrid(month.index).map((week, wi) => (
+                <tr key={wi}>{week.map((day, di) => {
+                  const holiday = day && month.holidays.find(([holidayDay]) => holidayDay === day);
+                  return <td key={di} className={holiday ? "year-holiday" : ""} title={holiday ? holiday[lang === "en" ? 2 : 1] : undefined}>{day}</td>;
+                })}</tr>
+              ))}</tbody>
+            </table>
+          </a>
+        ))}
+      </div>
+    </section>
   );
 }
 
 /* ---------- Mes objectifs de l'année ---------- */
 
+function celebration() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (let i = 0; i < 60; i += 1) {
+    const piece = document.createElement("i");
+    piece.className = "goal-confetti";
+    piece.style.left = `${Math.random() * 100}vw`;
+    piece.style.background = ["#d4a62a", "#f6c6cc", "#8a3b22"][i % 3];
+    piece.style.animationDelay = `${Math.random() * 0.5}s`;
+    document.body.append(piece);
+    window.setTimeout(() => piece.remove(), 3000);
+  }
+}
+
 export function Objectifs({ data, set }) {
   const { t } = useLang();
   const objectifs = data.objectifs || ["", "", "", "", ""];
+  const objectifsFaits = Array.from({ length: 5 }, (_, i) => Boolean(data.objectifs_faits?.[i]));
   const setObj = (i, v) => {
     const next = [...objectifs];
     next[i] = v;
     set("objectifs", next);
+  };
+  const setFait = (i, fait) => {
+    const next = [...objectifsFaits];
+    next[i] = fait;
+    set("objectifs_faits", next);
+    if (fait) celebration();
   };
   return (
     <>
@@ -109,15 +176,25 @@ export function Objectifs({ data, set }) {
       </SheetHeader>
 
       <Box title={t("Mes 5 objectifs")}>
+        <p className="goal-hint">{t("Coche un objectif quand tu l’as atteint.")}</p>
+        <progress className="goal-progress" max="5" value={objectifsFaits.filter(Boolean).length} aria-label={t("Progression des objectifs")} />
         <ol className="goals">
           {objectifs.map((o, i) => (
             <li key={i}>
               <span className="num">{i + 1}</span>
               <input
+                className="goal-text"
                 type="text"
                 value={o}
                 onChange={(e) => setObj(i, e.target.value)}
                 aria-label={`${t("Objectif")} ${i + 1}`}
+              />
+              <input
+                className="goal-check"
+                type="checkbox"
+                checked={objectifsFaits[i]}
+                onChange={(e) => setFait(i, e.target.checked)}
+                aria-label={`${t("Objectif")} ${i + 1} — ${t("Atteint")}`}
               />
             </li>
           ))}

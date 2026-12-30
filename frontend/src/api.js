@@ -7,13 +7,29 @@ export class ApiError extends Error {
   }
 }
 
+let fallbackDeviceId;
+function deviceId() {
+  const key = "planner_device_id";
+  try {
+    let id = localStorage.getItem(key);
+    if (!id) {
+      id = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+      localStorage.setItem(key, id);
+    }
+    return id;
+  } catch {
+    fallbackDeviceId ||= globalThis.crypto?.randomUUID?.() || `temporary-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    return fallbackDeviceId;
+  }
+}
+
 export async function api(path, method = "GET", body) {
   let r;
   try {
     r = await fetch("/api" + path, {
       method,
       credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "X-Device-ID": deviceId() },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {

@@ -39,7 +39,7 @@ const PROMO_PAGES = [
 ];
 
 const BASE_PAGES = [
-  { key: "couverture", type: "cover", label: ["Couverture", "Cover"] },
+  { key: "couverture", type: "cover", label: ["Accueil", "Home"] },
   { key: "objectifs", type: "objectifs", label: ["Mes objectifs 2027", "My 2027 goals"], fillable: true },
   ...MONTHS.flatMap((m) => [
     { key: `${m.id}_mois`, type: "mois", month: m, label: [`${m.fr} · Objectif du mois`, `${m.en} · Goal of the month`], fillable: true },
