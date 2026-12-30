@@ -255,7 +255,7 @@ export default function AuthScreen({ onAuth, onWhatsApp, theme, onThemeChange })
                   autoComplete="tel-national"
                   inputMode="tel"
                   maxLength={20}
-                  pattern="[0-9 ()-]{6,20}"
+                  pattern="[0-9 \(\)\-]{6,20}"
                   title={t("Entre ton numéro sans l’indicatif du pays")}
                   placeholder={country === "CM" ? "6XX XXX XXX" : t("Numéro de téléphone")}
                   required
